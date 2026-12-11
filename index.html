@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Understory · Mushroom field guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f3;color:#203f35;font:15px/1.5 system-ui}main,header{width:min(1140px,92%);margin:auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding:20px 0;border-bottom:1px solid #d6dbcd;font: bold 25px Georgia}small,label{font: bold 11px system-ui;letter-spacing:1.6px;text-transform:uppercase}h1,h2{font:normal clamp(36px,5vw,62px)/1.1 Georgia;margin:30px 0 10px;letter-spacing:-.035em}h2{font-size:26px;margin:0 0 4px}p,i{color:#586960}p{margin:8px 0 22px}button,input,select{font:inherit;color:inherit;border:1px solid #cdd4c9;background:white;border-radius:10px;padding:11px 14px;cursor:pointer}input,select{width:100%;margin-top:7px;min-height:46px;font:15px system-ui}input{cursor:text}button:hover,button:focus-visible{border-color:#276448;box-shadow:0 3px 12px #243d3014}form{display:grid;grid-template-columns:1.3fr .8fr 1.25fr .9fr;gap:18px;background:#e8ede3;padding:20px;border-radius:16px}label{min-width:0}aside{padding:13px 16px;background:#fff0d6;color:#68471a;border-radius:10px;font-size:14px;margin:18px 0}a{color:inherit}#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:20px;margin:14px 0 50px}.card{padding:0;text-align:left;overflow:hidden;border-radius:17px;max-width:550px}.info{display:block;padding:18px}.name{display:block;font:25px Georgia;margin-bottom:4px}svg{width:100%;height:185px;display:block}.tag{font:bold 12px system-ui;background:#e2efde;color:#275837;border-radius:30px;padding:6px 12px}.danger{background:#f9e1dc;color:#943324}.foot{margin-top:18px;font-size:14px}.dot{display:inline-block;width:13px;height:13px;border:1px solid #0002;border-radius:50%;margin-right:6px;vertical-align:middle}dialog{background:#fffdf6;color:inherit;border:0;border-radius:20px;width:min(470px,94%);padding:22px}dialog::backdrop{background:#14281eb0}dialog svg{border-radius:12px;margin:12px 0}#reset{border:none;background:none;text-decoration:underline} @media(max-width:720px){form{grid-template-columns:1fr 1fr;gap:12px;padding:14px}label:first-child{grid-column:1/-1}header small{font-size:9px}}
+</style>
+<header>❧ Understory <small>Natural history • Fungi</small></header>
+<main><h1>Mushroom field guide</h1><p>Explore by cap color, species or edibility. Open a card for habitat notes and field references.</p>
+<form id="filters">
+<label>Search<input id="query" type="search" placeholder="Common or scientific name"></label>
+<label>Cap color<select id="color"><option value="">All colors</option></select></label>
+<label>Species<select id="species"><option value="">All species</option></select></label>
+<label>Edibility<select id="statusFilter"><option value="">All categories</option><option>Edible</option><option>Poisonous</option></select></label>
+</form>
+<aside><b>For study only.</b> Illustrations and filters cannot confirm identity or safety. Never eat a wild mushroom without <a href="https://www.poison.org/articles/wild-mushroom-warning">expert identification</a>.</aside>
+<div class="row"><b id="count" aria-live="polite"></b><button id="reset">Reset filters</button></div><div id="grid"></div>
+</main><dialog id="detail"></dialog>
+<script>
+const $=id=>document.getElementById(id)
+const colors={Red:'#ce4024',Yellow:'#edb62c',Brown:'#90522e',Green:'#93994b',Orange:'#e77820',White:'#fffdf3',Gray:'#938c82'}
+const records=[
+['Fly agaric','Amanita muscaria','Red Orange',0,'White patches often dot the cap but may wash away. Look for white gills and a bulbous stem base.','Near birches and conifers.'],
+['Golden chanterelle','Cantharellus cibarius','Yellow',1,'Blunt, forked ridges run down the stem beneath a wavy cap. Poisonous jack-o’-lanterns have thin, blade-like gills.','On woodland soil near trees.'],
+['Porcini','Boletus edulis','Brown',1,'A sponge-like layer of pores sits below the cap. Fine pale netting often covers the upper part of the thick stem.','On soil near broadleaf trees or conifers.'],
+['Death cap','Amanita phalloides','Green Yellow White',0,'Potentially fatal. The cap varies from olive to almost white. A sac surrounds the stem base and can be buried.','Often near oaks and other hardwoods.'],
+['Jack-o’-lantern','Omphalotus illudens','Orange',0,'Sharp orange gills extend down the stem. Dense clusters may appear to grow on soil when wood is buried.','On hardwood stumps and roots.','jack-o-lantern'],
+['Oyster mushroom','Pleurotus ostreatus','Gray White Brown',1,'Overlapping fan-shaped caps have pale gills that descend toward a short, off-center stem.','On dead or dying hardwood trees.','oyster-mushroom'],
+['Sulphur tuft','Hypholoma fasciculare','Yellow Orange',0,'Small clustered caps often have darker centers. Gills develop greenish tones and later darken.','On decaying stumps and logs.'],
+['Green-spored lepiota','Chlorophyllum molybdites','White Brown',0,'Brown scales break up the pale cap surface. Mature gills can turn gray-green, while young gills look white.','In lawns and grassy areas, sometimes in rings.','green-spored-lepiota'],
+['Pale chicken of the woods','Laetiporus cincinnatus','Orange',1,'Peach to orange fans form broad rosettes. The underside has tiny white pores.','At the base of hardwoods, especially oaks.','pale-chicken-woods']
+]
+const option=(id,v)=>$(id).add(new Option(v,v))
+Object.keys(colors).sort().forEach(v=>option('color',v))
+records.map(r=>r[1]).sort().forEach(v=>option('species',v))
+function art(i,c){
+const fan=[1,4,5,8].includes(i),thick=i===2,spot=i===0||i===7
+const cap=fan?'M-73 0 Q-88 -26 -51 -22 T-11 -27 Q15 -42 39 -23 T73 -13 Q87 3 49 12 Q0 29 -73 0':'M-74 0 C-68 -79 60 -87 74 0 Q73 13 0 8 Q-75 14 -74 0'
+function specimen(x,y,s,a){
+return `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})" stroke="#533717" stroke-opacity=".34">
+<path fill="url(#s${i})" d="${thick?'M-18 0 Q-58 91 0 82 Q54 89 18 0Z':fan?'M-72 0 Q-10 35 -10 78 Q0 87 13 78 Q4 38 70 0Z':'M-10 0 Q-6 45 -19 73 Q0 90 17 74 Q6 44 10 0Z'}"/>
+${fan&&i!==8?Array.from({length:19},(_,k)=>`<path fill="none" d="M${6*k-54} 4 Q${k*2-18} 25 ${k-9} 48"/>`).join(''):''}
+${spot||i===3?'<path fill="#fffbe5" d="M-9 23L-21 37 Q0 31 21 38L9 23Z"/>':''}
+<path fill="url(#c${i})" d="${cap}"/>
+${spot?Array.from({length:24},(_,k)=>`<ellipse fill="${i?'#865431':'#fffae1'}" cx="${Math.sin(k*17)*(21+k*1.6)}" cy="${-48+k*2.2}" rx="${2+k%4}" ry="2.5"/>`).join(''):''}</g>`
+}
+return `<svg aria-hidden="true" viewBox="0 0 320 185" style="background:${c}19"><defs><radialGradient id="c${i}" cx="33%" cy="25%" r="82%"><stop stop-color="#fff1be"/><stop offset=".48" stop-color="${c}"/><stop offset="1" stop-color="#51270d"/></radialGradient><linearGradient id="s${i}"><stop stop-color="#b29167"/><stop offset=".38" stop-color="${fan?c:'#fffde9'}"/><stop offset="1" stop-color="#a88356"/></linearGradient></defs><ellipse cx="160" cy="161" rx="95" ry="8" fill="#48280918"/>${specimen(141,79,1,-9)}${specimen(225,111,.65,16)}${fan?specimen(93,117,.55,-22):''}</svg>`
+}
+function render(){
+let n=0
+$('grid').innerHTML=records.map(([name,latin,palette,e],i)=>{
+const status=e?'Edible':'Poisonous',cs=palette.split(' ')
+if(![name,latin].join(' ').toLowerCase().includes($('query').value.trim().toLowerCase())||$('color').value&&!cs.includes($('color').value)||$('species').value&&$('species').value!==latin||$('statusFilter').value&&$('statusFilter').value!==status)return ''
+n++
+return `<button class="card" data-id="${i}">${art(i,colors[cs[0]])}<span class="info"><span class="name">${name} ↗</span><i>${latin}</i><span class="row foot"><span>${cs.map(k=>`<span class="dot" style="background:${colors[k]}"></span>${k}`).join(' · ')}</span><span class="tag ${e?'':'danger'}">${status}</span></span></span></button>`
+}).join('')||'<p>No species match. Try removing a filter.</p>'
+$('count').textContent=n+' of '+records.length+' species'
+}
+$('filters').oninput=render
+$('filters').onsubmit=e=>e.preventDefault()
+$('reset').onclick=()=>{$('filters').reset();render()}
+$('grid').onclick=event=>{
+const card=event.target.closest('button')
+if(!card)return
+const [name,latin,palette,e,traits,habitat,slug]=records[card.dataset.id]
+const url=slug?'https://mdc.mo.gov/discover-nature/field-guide/'+slug:'https://www.first-nature.com/fungi/'+latin.toLowerCase().replace(' ','-')+'.php'
+const d=$('detail')
+d.innerHTML=`<div class="row"><small>${e?'Edible':'Poisonous'}</small><button autofocus>Close</button></div><h2>${name}</h2><i>${latin}</i><p>${traits}</p><b>Habitat</b><p>${habitat}</p><a href="${url}" target="_blank" rel="noopener">View field photos at ${slug?'Missouri Department of Conservation':'First Nature'} ↗</a><aside>Never use this guide to decide whether to eat a mushroom. Consult a local expert.</aside>`
+d.querySelector('button').onclick=()=>d.close()
+d.showModal()
+}
+render()
+</script></html>
